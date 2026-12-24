@@ -16,6 +16,7 @@
 
 ## 試作
 
+- `prototype/session.html`: 縦画面の一人用セッション。使命と秘密を探り、2d6で判定する
 - `prototype/duel.html`: 命6の一戦。技を3つ選んでバーンズにぶつけ、殺陣を観る
 - `prototype/arena.html`: 斜め見下ろしのアリーナ（2対2／1対1の観戦）
 - `prototype/index.html`: 横視点の殺陣と、リュウの立ち姿

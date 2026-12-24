@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>一人用セッションの試作</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#0b0c10}body{color:#f4f1ea;font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif}
+#app{position:relative;max-width:480px;height:100dvh;margin:auto;overflow:hidden;background:var(--c,#23303a);transition:background .4s}
+#app::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#0000 42%,#0b0c1088 42.2%)}
+#fig{position:absolute;top:84px;left:50%;height:92%;transform:translateX(-50%);max-width:none}#fig.in{animation:in .3s}@keyframes in{from{transform:translateX(-38%);opacity:0}}#fig.shake{animation:sh .35s}@keyframes sh{25%{margin-left:-14px}60%{margin-left:12px}}
+#top{position:absolute;inset:0 0 auto;padding:10px 12px;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;z-index:2}
+.s{background:#0b0c10e6;border:0;color:inherit;font:inherit;text-align:left;padding:6px 8px;min-height:62px;border-left:5px solid var(--k)}.s b{display:block;white-space:nowrap;font-size:14px;line-height:1.3}.s span{font-size:13px;opacity:.8}.s.o{background:var(--k)}.s.o span{opacity:1}
+#pan{position:absolute;inset:auto 0 0;background:#0b0c10f2;padding:14px 16px 18px;z-index:2;max-height:62%;overflow:auto}
+#pan h2{margin:0 0 4px;font-size:17px;display:flex;justify-content:space-between}#pan h2 i{font-style:normal;font-weight:500;font-size:14px;opacity:.75}#pan p{margin:0 0 12px;white-space:pre-line}
+.b{display:grid;gap:8px}.b button{font:inherit;color:inherit;background:#2b2f3a;border:0;min-height:52px;padding:8px 14px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.b button small{display:block;font-size:13px;opacity:.75;line-height:1.35}.b button em{font-style:normal;font-weight:700;font-size:18px;white-space:nowrap}.b button:active{background:#454b5c}button:focus-visible{outline:3px solid #fff}.b .go{background:#f4f1ea;color:#0b0c10;font-weight:700;justify-content:center}
+#ov{position:absolute;inset:0;z-index:5;display:none;place-content:center;justify-items:center;background:#0b0c10d9;text-align:center;gap:14px}#ov.on{display:grid}
+.d{display:flex;gap:18px}.d svg{width:104px;height:104px;background:#f4f1ea;border-radius:16px}.d.roll svg{animation:ro .18s infinite linear}@keyframes ro{50%{transform:rotate(14deg) translateY(-12px)}}#ov strong{font-size:44px;line-height:1.2}#ov p{margin:0;font-size:18px}
+.card{width:300px;min-height:400px;background:var(--k);padding:22px;display:flex;flex-direction:column;text-align:left;animation:fl .55s;position:relative;overflow:hidden}@keyframes fl{from{transform:rotateY(90deg) scale(.8)}}.card img{position:absolute;height:210%;left:50%;top:-4%;transform:translateX(-50%);opacity:.95}.card div{position:absolute;inset:auto 0 0;background:#0b0c10ee;padding:14px 18px 18px;font-size:17px;white-space:pre-line}.card div b{display:block;font-size:14px;opacity:.8}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app"><img id="fig" alt=""><div id="top"></div><div id="pan" aria-live="polite"></div><div id="ov"></div></div>
+<script>
+{
+/* ==== シナリオ：文章はここだけ直せばいい ==== */
+const ME={name:'リュウ',img:'ryu',c:'#1d5561',mission:'朝まで箱を守る',secret:'箱の中身は、妹の病気を治せる薬だ。\n本当は、盗むために来た。'};
+const NPC={
+ b:{name:'バーンズ',img:'burns',c:'#8a2230',mission:'朝まで箱を守る',hi:'「何だ、眠れないのか？」',secret:'依頼人に雇われた見張り。\n箱に手を出した者は、仲間でも斬る約束だ。',ally:'「……もし盗むなら、俺が便所に行ってる間にしろ」'},
+ j:{name:'ジャガーノート',img:'juggernaut',c:'#8a5a17',mission:'朝まで箱を守る',hi:'「依頼人の顔、見たか？」',secret:'依頼人は薬の作り方を隠し、値段を吊り上げている。\n箱を餌に、依頼人を捕まえに来た。',ally:'「一人じゃ無理だと思ってた。手を貸せ」'},
+ z:{name:'ジンク',img:'zinc',c:'#2c4a86',mission:'朝まで箱を守る',hi:'「悪い、ちょっと座らせてくれ」',secret:'妹と同じ病気にかかっている。\nもう長くない。薬が一人分しかないことも知っている。',ally:'「気にすんな。お前の妹の話、聞かせろよ」'}};
+const HOW=[{id:'threat',t:'脅す',n:5,s:'当たりやすい。ただし嫌われる'},{id:'watch',t:'様子を見る',n:7,s:'気づかれない。仲は変わらない'},{id:'talk',t:'自分の秘密を明かして聞く',n:8,s:'難しい。成功すれば味方になる'}];
+const TURNS=4;
+/* ==== 仕組み ==== */
+const $=i=>document.getElementById(i),A=n=>`assets/${n}.webp`,PCT=[,,100,97,92,83,72,58,42,28,17,8,3];let S,fast=0;const wait=t=>fast?Promise.resolve():new Promise(r=>setTimeout(r,t));
+const el=(t,h,c)=>{const e=document.createElement(t);e.innerHTML=h;if(c)e.className=c;return e};
+const fig=(p,k='base')=>{const f=$('fig'),s=A(p.img+'_'+k);$('app').style.setProperty('--c',p.c);if(!fast&&f.dataset.s!==s){f.dataset.s=s;f.src=s;f.alt=p.name;f.className='';void f.offsetWidth;f.className='in'}};
+function top(){$('top').replaceChildren(...Object.entries(NPC).map(([k,p])=>{const s=S.p[k],e=el('button',`<b>${p.name}</b><span>${s.open?'秘密を見る':'秘密は不明'}<br>${s.rel>0?'味方':s.rel<0?'警戒':'　'}</span>`,'s'+(s.open?' o':''));e.style.setProperty('--k',p.c);e.disabled=!s.open;e.onclick=()=>card(p,p.secret);return e}))}
+function say(h,t,bs,sub=''){$('pan').replaceChildren(el('h2',`<span>${h}</span><i>${sub}</i>`),el('p',t),(()=>{const d=el('div','','b');for(const[x,f,s,m]of bs){const b=el('button',s===undefined?x:`<span>${x}<small>${s}</small></span>${m?`<em>${m}</em>`:''}`,s===undefined?'go':'');b.onclick=f;d.append(b)}return d})());$('pan').scrollTop=0}
+const pip=n=>`<svg viewBox="0 0 60 60">${[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][n].map(i=>`<circle cx="${14+i%3*16}" cy="${14+(i/3|0)*16}" r="${n===1?8:5.5}" fill="${n===1?'#c5303f':'#0b0c10'}"/>`).join('')}</svg>`,d6=()=>1+Math.floor(Math.random()*6);
+async function roll(n,why){const o=$('ov');o.className='on';const ds=el('div','','d roll');o.replaceChildren(el('p',`${why}<br>${n}以上で成功`),ds);for(let i=0;i<9;i++){ds.innerHTML=pip(d6())+pip(d6());await wait(80)}const a=d6(),b=d6(),ok=a+b>=n;ds.className='d';ds.innerHTML=pip(a)+pip(b);await wait(350);o.append(el('strong',`${a+b}　${ok?'成功':'失敗'}`));await wait(1100);o.className='';return ok}
+function card(p,t){return new Promise(r=>{const o=$('ov'),c=el('div',`<img alt="" src="${A(p.img+'_sp')}"><div><b>${p.name}の秘密</b>${t}</div>`,'card'),b=el('button','閉じる','go'),w=el('div','','b');c.style.setProperty('--k',p.c);w.style.width='300px';b.onclick=()=>{o.className='';r()};w.append(b);o.replaceChildren(c,w);o.className='on'})}
+function start(){S={turn:1,p:{b:{rel:0,open:0,bon:0},j:{rel:0,open:0,bon:0},z:{rel:0,open:0,bon:0}}};top();fig(ME);
+ say('リュウ',`四人で朝まで、箱をひとつ守る仕事。\n使命：${ME.mission}`,[['自分の秘密を見る',async()=>{await card(ME,ME.secret);pick()}]],'あなた')}
+function pick(){const all=Object.values(S.p).every(x=>x.open);if(S.turn>TURNS)return dawn();top();fig(ME);say('誰のところへ行く？',all?'全員の秘密を知った。':'全員、何か隠している。',[...Object.entries(NPC).map(([k,p])=>[p.name,()=>meet(k),S.p[k].open?'秘密はもう知っている':S.p[k].rel<0?'警戒されている':S.p[k].bon?'何か隠しているのは確かだ':'使命：'+p.mission,S.p[k].open?'済':'']),['夜明けまで待つ',dawn]],`夜明けまで あと${TURNS-S.turn+1}回`)}
+function meet(k){const p=NPC[k],s=S.p[k];fig(p);if(s.open)return say(p.name,s.rel>0?p.ally:'もう聞き出すことはない。',[['戻る',pick]]);
+ say(p.name,p.hi,[...HOW.map(h=>{const n=Math.max(3,h.n-s.bon);return[h.t,()=>probe(k,h,n),h.s,`${n}以上<small>${PCT[n]}%</small>`]}),['戻る',pick]],s.bon?'前回の失敗で +1':'')}
+async function probe(k,h,n){const p=NPC[k],s=S.p[k],ok=await roll(n,`${p.name}　${h.t}`);S.turn++;if(h.id==='threat')s.rel=-1;if(ok){s.open=1;if(h.id==='talk')s.rel=1;fig(p,h.id==='threat'?'hit':'sp');await card(p,p.secret);top();say(p.name,s.rel>0?p.ally:'秘密を知った。',[['次へ',pick]])}else{s.bon+=1;fig(p,'atk');$('fig').className='shake';top();say(p.name,h.id==='talk'?'こちらの話は聞いてくれた。だが、自分のことは話さなかった。':h.id==='watch'?'何か隠している。それしか分からなかった。':'口を割らなかった。もう近づかせてくれない。',[['次へ',pick]])}}
+function dawn(){top();fig(ME,'sp');const{b,j,z}=S.p,al=[b,j,z].filter(x=>x.rel>0).length,en=[b,j,z].filter(x=>x.rel<0).length,run=b.rel>0?5:b.open?7:9,cat=Math.min(11,Math.max(5,10-2*al+en)),B=[['薬を盗んで、妹に届ける',()=>end('steal',run),b.open?'バーンズが止めに来る':'誰かが邪魔をするかもしれない',`${run}以上<small>${PCT[run]}%</small>`]];
+ if(z.open)B.push(['薬をジンクに渡す',()=>end('zinc',run),'妹の分は無くなる',`${run}以上<small>${PCT[run]}%</small>`]);if(j.open)B.push(['依頼人を捕まえて、作り方を吐かせる',()=>end('catch',cat),`味方${al}人。多いほど成功しやすい`,`${cat}以上<small>${PCT[cat]}%</small>`]);B.push(['箱を依頼人に渡す',()=>end('give',0),'仕事どおり。報酬は出る','']);say('夜が明ける','もうすぐ依頼人が箱を取りに来る。',B,'最後の選択')}
+async function end(t,n){const ok=n?await roll(n,{steal:'箱を持って逃げる',zinc:'箱を開けて渡す',catch:'依頼人を捕まえる'}[t]):1,{b,z}=S.p;let who=ME,k='base',h,x;
+ if(!ok){who=t==='catch'?NPC.j:NPC.b;k='atk';h='失敗';x=t==='catch'?'依頼人は逃げた。箱も持っていかれた。\n薬の作り方は、分からないままだ。':b.open?'バーンズは約束どおり、リュウを斬った。\n箱は依頼人の手に渡った。':'後ろからバーンズに斬られた。\n見張り役だったと、最後に知った。'}
+ else if(t==='steal'){h='妹は助かった';who=NPC.z;k='hit';x=z.open?'ジンクは何も言わずに見送った。\nひと月後、ジンクが死んだと聞いた。':'ひと月後、ジンクが死んだと聞いた。\n妹と同じ病気だったらしい。'}
+ else if(t==='zinc'){h='ジンクは助かった';who=NPC.z;x='リュウは手ぶらで妹のところへ帰った。\n一週間後、ジンクが訪ねてきた。「今度は俺が探す番だ」'}
+ else if(t==='catch'){h='全員助かった';who=NPC.j;k='sp';x='依頼人は作り方を吐いた。\n妹も、ジンクも、街の人も、薬を飲めるようになった。'}
+ else{h='仕事は終わった';x='報酬を受け取った。薬の値段には、まるで足りなかった。'}
+ S.end=t+(ok?'○':'×');fig(who,k);top();const left=Object.values(NPC).filter((p,i)=>!Object.values(S.p)[i].open).map(p=>p.name);say(h,x+(left.length?`\n\n知らないまま終わった秘密：${left.join('、')}`:''),[['もう一度、夜の初めから',start]],'結末')}
+start();
+window.__play=async n=>{fast=1;const o={};for(let i=0;i<n;i++){start();for(let g=0;g<300&&!S.end;g++){for(let m=0;m<40;m++)await 0;if(S.end)break;const v=$('ov').classList.contains('on'),q=[...document.querySelectorAll(v?'#ov button':'#pan button')];if(q.length)q[Math.floor(Math.random()*q.length)].click()}for(let m=0;m<40;m++)await 0;o[S.end||'終わらない']=(o[S.end||'終わらない']||0)+1}fast=0;start();return o};
+}
+</script></body></html>
