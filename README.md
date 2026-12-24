@@ -16,5 +16,6 @@
 
 ## 試作
 
+- `prototype/duel.html`: 命6の一戦。技を3つ選んでバーンズにぶつけ、殺陣を観る
 - `prototype/arena.html`: 斜め見下ろしのアリーナ（2対2／1対1の観戦）
 - `prototype/index.html`: 横視点の殺陣と、リュウの立ち姿
