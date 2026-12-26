@@ -16,6 +16,7 @@
 
 ## 試作
 
+- `prototype/battle.html`: 縦画面の3対3コマンド戦闘。前列・後列の射程と、技の重さで決まる行動順
 - `prototype/session.html`: 縦画面の一人用セッション。使命と秘密を探り、2d6で判定する
 - `prototype/duel.html`: 命6の一戦。技を3つ選んでバーンズにぶつけ、殺陣を観る
 - `prototype/arena.html`: 斜め見下ろしのアリーナ（2対2／1対1の観戦）
